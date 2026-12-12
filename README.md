@@ -120,7 +120,7 @@ keep the session read inside a Suspense boundary, not at the top of a layout.
 
 The app shell is shared, but dashboard data is loaded only by the dashboard
 page, after authentication. Its runtime work waits until navigation rather than
-running during prefetch. It requests the dashboard summary and the latest seven
+running during prefetch. It requests the dashboard summary and the latest eight
 audits from the backend with `no-store`; future pages should load their own data
 and authenticate their own protected operations. The shared layout is not an
 authorization boundary. Audit timestamps are shown in UTC. Missing dashboard
@@ -130,6 +130,18 @@ The dashboard sends the sign-in token to both endpoints, without requesting
 `/apiCollection`. If the token is missing, it does not call the backend. OAuth
 ID-token refresh is not implemented; sign in again when the token expires.
 Endpoints configured as public remain accessible directly without frontend login.
+
+The users page loads active users on the server and uses the same server-only
+sign-in token as the dashboard. Pagination is reflected in the URL; sorting
+applies only to the current page. Creating a user goes through an authenticated,
+same-origin route handler. The backend must enforce user-management permissions.
+The backend's active-user pagination count includes inactive users, so the page
+does not display a total; a full last page may lead to one empty next page.
+The users endpoint remains protected even when dashboard reads are public.
+A `401` means the backend did not accept the sign-in token; a `403` means the
+backend denied the account's permissions. Configure and provision backend OIDC
+authentication separately, including issuer, signing keys, token audience and
+user-role mapping; a successful frontend login alone does not grant API access.
 
 `app/providers.tsx` creates one TanStack `QueryClient` per mounted app instance,
 with a 60-second default stale time and one retry. Use `useQuery` and `useMutation`
